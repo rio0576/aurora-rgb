@@ -1,0 +1,18 @@
+# Build output
+build/
+dist/
+vendor/
+*.exe
+*.dll
+*.pdb
+*.user
+*.suo
+*.log
+*.tmp
+*.bak
+
+# Never commit vendor runtime binaries or user configs
+*.xml
+*.sys
+*.bin
+*.zip
