@@ -62,6 +62,7 @@ Verified on `B650E AORUS ELITE X AX ICE` (`A_B650_REF`, controller `IT5701`) wit
 | `build.ps1` | Compiles the app with the Windows C# compiler |
 | `installer/AuroraRGB.nsi` | NSIS installer script |
 | `installer/deps-manifest.txt` | Name / size / SHA-256 list of the expected runtime files |
+| `assets/aurora-icon.ico` | Application / installer icon (multi-size) |
 
 ## Technical notes
 
