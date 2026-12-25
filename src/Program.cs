@@ -724,6 +724,7 @@ namespace AuroraRgb
             Font = Theme.BaseFont;
             AutoScaleMode = AutoScaleMode.None;
             DoubleBuffered = true;
+            try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             if (!selftest) Opacity = 0;
 
             AddModes();
