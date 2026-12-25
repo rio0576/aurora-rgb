@@ -1,10 +1,11 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $src = Join-Path $root 'src\Program.cs'
 $manifest = Join-Path $root 'src\app.manifest'
 $vendor = Join-Path $root 'vendor'
 $out = Join-Path $root 'build\AuroraRGB'
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$icon = Join-Path $root 'assets\aurora-icon.ico'
 
 if (-not (Test-Path -LiteralPath $csc)) { Write-Error "C# compiler not found: $csc"; exit 1 }
 if (-not (Test-Path -LiteralPath $vendor)) { Write-Error "vendor folder missing. Run .\prepare-deps.ps1 first."; exit 1 }
@@ -31,12 +32,12 @@ $mainExe = Join-Path $out 'AuroraRGB.exe'
 $testExe = Join-Path $out 'AuroraRGBSelftest.exe'
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
     /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
-    /win32manifest:$manifest "/out:$mainExe" $src
+    /win32manifest:$manifest /win32icon:$icon "/out:$mainExe" $src
 if ($LASTEXITCODE -ne 0) { Write-Error "compile failed ($LASTEXITCODE)"; exit $LASTEXITCODE }
 
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
     /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
-    "/out:$testExe" $src
+    /win32icon:$icon "/out:$testExe" $src
 if ($LASTEXITCODE -ne 0) { Write-Error "selftest compile failed ($LASTEXITCODE)"; exit $LASTEXITCODE }
 
 Write-Host "Built: $out\AuroraRGB.exe"
