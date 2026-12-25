@@ -1,4 +1,4 @@
-﻿Unicode True
+Unicode True
 !include "MUI2.nsh"
 
 Name "Aurora RGB"
@@ -14,6 +14,9 @@ VIAddVersionKey "FileDescription" "Aurora RGB Setup"
 VIAddVersionKey "FileVersion" "1.0.0.0"
 VIAddVersionKey "LegalCopyright" "(c) 2026 Aurora RGB contributors"
 
+!define MUI_ICON "..\assets\aurora-icon.ico"
+!define MUI_UNICON "..\assets\aurora-icon.ico"
+Icon "..\assets\aurora-icon.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\AuroraRGB.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "运行 Aurora RGB"
@@ -28,7 +31,7 @@ VIAddVersionKey "LegalCopyright" "(c) 2026 Aurora RGB contributors"
 Section "Aurora RGB" SecMain
   SetOutPath "$INSTDIR"
   SetRegView 64
-  File /r /x "Program.cs" /x "app.manifest" "..\build\AuroraRGB\*.*"
+  File /r /x "Program.cs" /x "app.manifest" "..\release\AuroraRGB\*.*"
   WriteRegStr HKLM "Software\AuroraRGB" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AuroraRGB" "DisplayName" "Aurora RGB"
@@ -57,4 +60,3 @@ Section "Uninstall"
   DeleteRegKey HKLM "Software\AuroraRGB"
   RMDir /r "$INSTDIR"
 SectionEnd
-
