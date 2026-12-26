@@ -1330,18 +1330,42 @@ namespace AuroraRgb
                     SelectMode(cmbAllMode, states[0].ledMode);
                 }
                 LoadMemoryCfg();
+                uint mbApplyRc = 0;
+                bool mbApplied = false;
+                if (!selftest && states.Count > 0)
+                {
+                    // GetLedSetting only reads usdata2.xml into lstParam on a fresh boot;
+                    // push the loaded motherboard settings to the controller explicitly.
+                    mbApplied = true;
+                    mbApplyRc = dev.ApplyJson(ToJson(states));
+                }
+                uint memApplyRc = 0;
+                bool memApplied = false;
                 if (!selftest && dev.MemSupported && File.Exists(MemoryCfgPath))
                 {
-                    uint memRc = dev.ApplyMemory(memState.ledMode, memState.ledColor0, memState.spLv, memState.briLv);
-                    if (memRc != 0)
-                    {
-                        RefreshControlsFromStates();
-                        lblStatus.Text = "内存配置加载失败，返回代码 " + memRc;
-                        return;
-                    }
+                    memApplied = true;
+                    memApplyRc = dev.ApplyMemory(memState.ledMode, memState.ledColor0, memState.spLv, memState.briLv);
                 }
                 RefreshControlsFromStates();
-                lblStatus.Text = "已读取 " + states.Count + " 个区域（" + DateTime.Now.ToString("HH:mm:ss") + "）";
+                if (mbApplyRc != 0)
+                {
+                    lblStatus.Text = "主板配置已读取，但上电恢复失败，返回代码 " + mbApplyRc;
+                    return;
+                }
+                if (memApplied && memApplyRc != 0)
+                {
+                    lblStatus.Text = "主板配置已恢复，内存配置加载失败，返回代码 " + memApplyRc;
+                    return;
+                }
+                lblStatus.Text = (mbApplied ? "启动已恢复 " + states.Count + " 个主板区域" : "已读取 " + states.Count + " 个区域")
+                    + (memApplied ? " · 内存已恢复" : "") + "（" + DateTime.Now.ToString("HH:mm:ss") + "）";
+                try
+                {
+                    File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "startup_apply.txt"),
+                        "time=" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\nmbApplied=" + mbApplied + " mbRc=" + mbApplyRc
+                        + "\r\nmemApplied=" + memApplied + " memRc=" + memApplyRc + "\r\n");
+                }
+                catch { }
             }
             catch (Exception ex)
             {
