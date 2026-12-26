@@ -454,6 +454,7 @@ namespace AuroraRgb
         public int DevId;
         public string LedCtrlBy = "";
         public string InitCode = "";
+        public string DriverState = "";
         public List<string> ZoneNames = new List<string>();
         public string LastError = "";
         public Assembly MemAsm;
@@ -478,13 +479,16 @@ namespace AuroraRgb
                 string dir = AppDomain.CurrentDomain.BaseDirectory;
                 string path = Path.Combine(dir, "RgbMotherboard.dll");
                 if (!File.Exists(path)) { LastError = "找不到 RgbMotherboard.dll（请保持程序目录完整）"; return false; }
+                // gdrv3 is a demand-start kernel service. After a cold reboot it is stopped,
+                // but the managed RGB_Motherboard ctor still reports DevId/LedCtrlBy fine while
+                // SMBus writes silently do nothing. Ensure the service is RUNNING before the first Create().
+                EnsureDriver();
                 MbAsm = Assembly.Load(File.ReadAllBytes(path));
                 MbType = MbAsm.GetType("RgbMotherboard.RGB_Motherboard", true);
                 Create();
                 if (DevId == 0 || LedCtrlBy == "Unknown" || (InitCode != "" && InitCode != "0"))
                 {
-                    TryStartDriver();
-                    System.Threading.Thread.Sleep(800);
+                    EnsureDriver();
                     Create();
                 }
                 if (DevId == 0)
@@ -536,10 +540,35 @@ namespace AuroraRgb
             catch { }
         }
 
-        private static void TryStartDriver()
+        private static string QueryDriverState()
         {
             try
             {
+                ProcessStartInfo psi = new ProcessStartInfo("sc.exe", "query gdrv3");
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.RedirectStandardOutput = true;
+                psi.RedirectStandardError = true;
+                using (Process p = Process.Start(psi))
+                {
+                    if (p == null) return "";
+                    string o = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(3000);
+                    return (o ?? "").ToUpperInvariant();
+                }
+            }
+            catch { return ""; }
+        }
+
+        private void EnsureDriver()
+        {
+            try
+            {
+                if (QueryDriverState().Contains("RUNNING"))
+                {
+                    DriverState = "RUNNING";
+                    return;
+                }
                 ProcessStartInfo psi = new ProcessStartInfo("sc.exe", "start gdrv3");
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;
@@ -549,8 +578,14 @@ namespace AuroraRgb
                 {
                     if (p != null) p.WaitForExit(4000);
                 }
+                for (int i = 0; i < 12; i++)
+                {
+                    System.Threading.Thread.Sleep(250);
+                    if (QueryDriverState().Contains("RUNNING")) { DriverState = "RUNNING"; return; }
+                }
+                DriverState = "START_FAILED";
             }
-            catch { }
+            catch (Exception ex) { DriverState = "ERR:" + Unwrap(ex).Message; }
         }
 
         private void InitMemory()
@@ -1363,7 +1398,8 @@ namespace AuroraRgb
                 {
                     File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "startup_apply.txt"),
                         "time=" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\nmbApplied=" + mbApplied + " mbRc=" + mbApplyRc
-                        + "\r\nmemApplied=" + memApplied + " memRc=" + memApplyRc + "\r\n");
+                        + "\r\nmemApplied=" + memApplied + " memRc=" + memApplyRc
+                        + "\r\ndriver=" + dev.DriverState + "\r\n");
                 }
                 catch { }
             }
