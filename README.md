@@ -70,6 +70,11 @@ Verified on `B650E AORUS ELITE X AX ICE` (`A_B650_REF`, controller `IT5701`) wit
 - DPI and window scaling: the layout uses a 1080×870 design coordinate system; maximize scales all controls proportionally.
 - Low-integrity directories: if files inherit a Low integrity label, run from a normal folder or run `icacls AuroraRGB.exe /setintegritylevel H` before launching as Administrator.
 
+
+## Autostart / restore after logon
+
+The installer registers a per-user Scheduled Task (`AuroraRGB`, ONLOGON, HighestAvailable, 20 s delay) that runs `AuroraRGB.exe --autostart` silently. On startup the app ensures the `gdrv3` service is running, applies saved motherboard (`usdata2.xml`) and memory (`memcfg.txt`) settings, writes `startup_apply.txt` / `autostart_done.txt`, then exits. The uninstaller removes the task.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Third-party vendor runtime files remain under their own licenses and are not part of this project.
