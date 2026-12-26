@@ -697,6 +697,7 @@ namespace AuroraRgb
         private List<ModeItem> modes = new List<ModeItem>();
         private List<ModeItem> memModes = new List<ModeItem>();
         private readonly bool selftest;
+        private readonly bool autostart;
 
         private Label lblDevice;
         private Label lblAdmin;
@@ -747,9 +748,10 @@ namespace AuroraRgb
 
         public MainForm() : this(false) { }
 
-        public MainForm(bool selftestMode)
+        public MainForm(bool selftestMode, bool autostartMode = false)
         {
             selftest = selftestMode;
+            autostart = autostartMode;
             Text = "Aurora RGB";
             ClientSize = new Size(1080, 870);
             MinimumSize = new Size(1040, 760);
@@ -761,6 +763,7 @@ namespace AuroraRgb
             DoubleBuffered = true;
             try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             if (!selftest) Opacity = 0;
+            if (autostart) ShowInTaskbar = false;
 
             AddModes();
             AddMemModes();
@@ -933,7 +936,7 @@ namespace AuroraRgb
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            if (!selftest)
+            if (!selftest && !autostart)
             {
                 WindowState = FormWindowState.Normal;
                 ShowWindow(Handle, 1);
@@ -992,9 +995,12 @@ namespace AuroraRgb
             {
                 try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "token_debug.txt"), "ERR: " + ex.Message); } catch { }
             }
-            lblStatus.Text = "正在连接设备…";
-            Refresh();
-            Opacity = 1;
+            if (!autostart)
+            {
+                lblStatus.Text = "正在连接设备…";
+                Refresh();
+                Opacity = 1;
+            }
             System.Windows.Forms.Timer initTimer = new System.Windows.Forms.Timer();
             initTimer.Interval = 120;
             initTimer.Tick += delegate
@@ -1016,6 +1022,18 @@ namespace AuroraRgb
                 File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "memdebug.txt"), mdbg, Encoding.UTF8);
             }
             catch { }
+            if (autostart)
+            {
+                try
+                {
+                    File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "autostart_done.txt"),
+                        "time=" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\n"
+                        + "mbOk=" + (!string.IsNullOrEmpty(lblStatus.Text) && lblStatus.Text.StartsWith("启动已恢复")) + "\r\n"
+                        + "status=" + lblStatus.Text + "\r\n", Encoding.UTF8);
+                }
+                catch { }
+                BeginInvoke(new Action(delegate { Close(); }));
+            }
         }
 
         [DllImport("advapi32.dll", SetLastError = true)]
@@ -1344,7 +1362,8 @@ namespace AuroraRgb
                 lblDevice.Text = "设备初始化失败";
                 lblDevice.ForeColor = Theme.Error;
                 lblStatus.Text = dev.LastError;
-            MessageBox.Show(this, "设备初始化失败：\r\n" + dev.LastError + "\r\n\r\n请右键以管理员身份运行，并确认已安装主板 RGB 驱动。", "Aurora RGB", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!autostart)
+                MessageBox.Show(this, "设备初始化失败：\r\n" + dev.LastError + "\r\n\r\n请右键以管理员身份运行，并确认已安装主板 RGB 驱动。", "Aurora RGB", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -1399,7 +1418,8 @@ namespace AuroraRgb
                     File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "startup_apply.txt"),
                         "time=" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "\r\nmbApplied=" + mbApplied + " mbRc=" + mbApplyRc
                         + "\r\nmemApplied=" + memApplied + " memRc=" + memApplyRc
-                        + "\r\ndriver=" + dev.DriverState + "\r\n");
+                        + "\r\ndriver=" + dev.DriverState
+                        + "\r\nmode=" + (autostart ? "autostart" : "interactive") + "\r\n");
                 }
                 catch { }
             }
@@ -1953,6 +1973,7 @@ namespace AuroraRgb
         private static void Main(string[] args)
         {
             bool selftest = false;
+            bool autostart = false;
             string selftestPng = null;
             int selftestW = 0, selftestH = 0;
             if (args != null && args.Length > 0 && args[0] == "--selftest")
@@ -1960,6 +1981,10 @@ namespace AuroraRgb
                 selftest = true;
                 if (args.Length > 1) selftestPng = args[1];
                 if (args.Length > 3) { int.TryParse(args[2], out selftestW); int.TryParse(args[3], out selftestH); }
+            }
+            else if (args != null && args.Length > 0 && args[0] == "--autostart")
+            {
+                autostart = true;
             }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -1985,7 +2010,7 @@ namespace AuroraRgb
                 catch { }
                 return null;
             };
-            MainForm form = new MainForm(selftest);
+            MainForm form = new MainForm(selftest, autostart);
             if (selftest)
             {
                 form.StartPosition = FormStartPosition.Manual;
