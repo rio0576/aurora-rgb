@@ -48,6 +48,7 @@ Section "Aurora RGB" SecMain
   CreateShortCut "$SMPROGRAMS\Aurora RGB\Aurora RGB.lnk" "$INSTDIR\AuroraRGB.exe"
   CreateShortCut "$SMPROGRAMS\Aurora RGB\卸载 Aurora RGB.lnk" "$INSTDIR\Uninstall.exe"
   CreateShortCut "$DESKTOP\Aurora RGB.lnk" "$INSTDIR\AuroraRGB.exe"
+  nsExec::ExecToLog 'schtasks /Create /TN "AuroraRGB" /TR "\"$INSTDIR\AuroraRGB.exe\" --autostart" /SC ONLOGON /RL HIGHEST /RU "$%USERDOMAIN%\$%USERNAME%" /IT /F /DELAY 0000:20'
 SectionEnd
 
 Section "Uninstall"
@@ -56,6 +57,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Aurora RGB\Aurora RGB.lnk"
   Delete "$SMPROGRAMS\Aurora RGB\卸载 Aurora RGB.lnk"
   RMDir "$SMPROGRAMS\Aurora RGB"
+  nsExec::ExecToLog 'schtasks /Delete /TN "AuroraRGB" /F'
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\AuroraRGB"
   DeleteRegKey HKLM "Software\AuroraRGB"
   RMDir /r "$INSTDIR"
